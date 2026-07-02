@@ -1,0 +1,561 @@
+-- Создаем основу интерфейса (ScreenGui)
+local ScreenGui = Instance.new("ScreenGui")
+local MainFrame = Instance.new("Frame")
+local LeftPanel = Instance.new("Frame")
+local RightPanel = Instance.new("Frame")
+local UIListLayout = Instance.new("UIListLayout")
+
+ScreenGui.Parent = game:GetService("CoreGui")
+ScreenGui.ResetOnSpawn = false
+
+-- Главное окно
+MainFrame.Name = "MainFrame"
+MainFrame.Parent = ScreenGui
+MainFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 35)
+MainFrame.BorderSizePixel = 0
+MainFrame.Position = UDim2.new(0.2, 0, 0.2, 0)
+MainFrame.Size = UDim2.new(0, 540, 0, 420)
+MainFrame.Active = true
+MainFrame.Draggable = true 
+
+-- КРЕСТИК ДЛЯ СВЕРТЫВАНИЯ
+local CloseIcon = Instance.new("TextButton")
+CloseIcon.Name = "MinimizeButton"
+CloseIcon.Parent = MainFrame
+CloseIcon.BackgroundTransparency = 1
+CloseIcon.Position = UDim2.new(1, -30, 0, 5)
+CloseIcon.Size = UDim2.new(0, 25, 0, 25)
+CloseIcon.Font = Enum.Font.SourceSansBold
+CloseIcon.Text = "X"
+CloseIcon.TextColor3 = Color3.fromRGB(200, 60, 60)
+CloseIcon.TextSize = 20
+CloseIcon.ZIndex = 10
+
+-- КНОПКА-КРУГ ДЛЯ РАЗВЕРТЫВАНИЯ
+local OpenCircle = Instance.new("TextButton")
+OpenCircle.Name = "OpenCircle"
+OpenCircle.Parent = ScreenGui
+OpenCircle.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
+OpenCircle.BackgroundTransparency = 0.4
+OpenCircle.Position = UDim2.new(0.05, 0, 0.1, 0)
+OpenCircle.Size = UDim2.new(0, 50, 0, 50)
+OpenCircle.Text = "⭐"
+OpenCircle.TextColor3 = Color3.fromRGB(255, 255, 255)
+OpenCircle.TextSize = 24
+OpenCircle.Visible = false
+OpenCircle.Active = true
+OpenCircle.Draggable = true
+
+CloseIcon.MouseButton1Click:Connect(function()
+    MainFrame.Visible = false
+    OpenCircle.Visible = true
+end)
+
+OpenCircle.MouseButton1Click:Connect(function()
+    MainFrame.Visible = true
+    OpenCircle.Visible = false
+end)
+
+-- Левая панель
+LeftPanel.Name = "LeftPanel"
+LeftPanel.Parent = MainFrame
+LeftPanel.BackgroundColor3 = Color3.fromRGB(23, 23, 26)
+LeftPanel.BorderSizePixel = 0
+LeftPanel.Size = UDim2.new(0, 150, 1, 0)
+
+UIListLayout.Parent = LeftPanel
+UIListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+UIListLayout.Padding = UDim.new(0, 5)
+
+-- Правая панель
+RightPanel.Name = "RightPanel"
+RightPanel.Parent = MainFrame
+RightPanel.BackgroundColor3 = Color3.fromRGB(35, 35, 40)
+RightPanel.BorderSizePixel = 0
+RightPanel.Position = UDim2.new(0, 150, 0, 0)
+RightPanel.Size = UDim2.new(1, -150, 1, 0)
+
+-- Глобальные настройки
+local Options = {
+    Language = "RU",
+    EspBoxEnabled = false,
+    EspNamesEnabled = false,
+    EspInfiniteRange = false,
+    FovCircleEnabled = false,
+    FovRadius = 120,
+    AimbotEnabled = false,
+    AimSmoothness = 0.15,
+    Mm2EspEnabled = false,
+    Mm2Autofarm = false,
+    Mm2GunEsp = false,
+    Mm2AutoPickup = false,
+    FlingMurderer = false,
+    FlingSheriff = false,
+    NoclipEnabled = false,
+    BoatNoclipEnabled = false,
+    AntiKickEnabled = true,
+    BabftFarm = false,
+    CustomSpeed = 16,
+    CustomJump = 50
+}
+
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+
+-- Локализация
+local Localization = {
+    RU = {
+        HumanTab = "👤 Человек", RunTab = "⌨️ +1 бег по кл", BrainrotTab = "🧠 Укради брейнорот",
+        Mm2Tab = "🔪 Мардер Мистери", BabftTab = "⛵ Построй Корабль", AimbotTab = "🎯 Аимбот", SettingsTab = "⚙️ Настройки",
+        EspBox = "ESP Боксы", EspNames = "ESP Ники", EspMax = "ESP По всей карте",
+        SpeedInp = "Выбрать Скорость Бега (Дефолт: 16)", JumpInp = "Выбрать Высоту Прыжка (Дефолт: 50)", NoclipHum = "Включить Ноклип игрока",
+        BrotSpeed = "Скорость брейнорота", BrotJump = "Прыжок брейнорота", BrotBest = "Лучшая кража (На базу)", BrotLag = "Лаг у человека",
+        Mm2Roles = "ESP Ролей (Мардер/Шериф)", Mm2Gun = "ESP Упавшего пистолета", Mm2Pick = "Автоподбор пистолета (ТП)", Mm2FlingM = "Флинг Убийцы", Mm2FlingS = "Флинг Шерифа",
+        BabftSelect = "Выбрать чужой плот: [Нажми]", BabftCopy = "Скопировать постройку на свой плот", BabftFarm = "Автофарм 105 Золота", BabftNoclip = "Ноклип ПОСТРОЙКИ (Сквозь стены)",
+        AimAuto = "Авто-Аимбот", AimFov = "Показать Круг FOV", AimRadius = "Радиус круга FOV (Дефолт: 120)", AimSmooth = "Скорость наводки (0.05 - 1.0)",
+        SetAnti = "Анти-Кик защита (Обход)", SetDel = "Удалить чит полностью",
+        On = "[ВКЛ]", Off = "[ВЫКЛ]", Copying = "Строим...", Copied = "Точная копия построена!", SelectError = "Ошибка: Сначала выбери плот!",
+        LagSelect = "Выбери игрока: ", LagActive = "Атака запущена! (До перезахода)", Flying = "Улетаем на базу!", ExecuteLagBtn = "💥 Включить лаг цели"
+    },
+    EN = {
+        HumanTab = "👤 Human", RunTab = "⌨️ +1 Run Key", BrainrotTab = "🧠 Steal Brainrot",
+        Mm2Tab = "🔪 Murder Mystery", BabftTab = "⛵ Build A Boat", AimbotTab = "🎯 Aimbot", SettingsTab = "⚙️ Settings",
+        EspBox = "ESP Boxes", EspNames = "ESP Names", EspMax = "Infinite ESP Range",
+        SpeedInp = "WalkSpeed (Default: 16)", JumpInp = "JumpPower (Default: 50)", NoclipHum = "Noclip Player",
+        BrotSpeed = "Brainrot Speed", BrotJump = "Brainrot Jump", BrotBest = "Best Theft (To Base)", BrotLag = "Lag Player",
+        Mm2Roles = "ESP Roles (Murder/Sheriff)", Mm2Gun = "ESP Dropped Gun", Mm2Pick = "Auto Pickup Gun (TP)", Mm2FlingM = "Fling Murderer", Mm2FlingS = "Fling Sheriff",
+        BabftSelect = "Select Target Plot: [Click]", BabftCopy = "Copy Build to Your Plot", BabftFarm = "Autofarm 105 Gold", BabftNoclip = "Structure Noclip (No Collide)",
+        AimAuto = "Auto-Aimbot", AimFov = "Show FOV Circle", AimRadius = "FOV Radius (Default: 120)", AimSmooth = "Smoothness (0.05 - 1.0)",
+        SetAnti = "Anti-Kick Bypass", SetDel = "Unload Cheat Completely",
+        On = "[ON]", Off = "[OFF]", Copying = "Building...", Copied = "Exact copy built!", SelectError = "Error: Select plot first!",
+        LagSelect = "Select Target: ", LagActive = "Attack Active! (Until Rejoin)", Flying = "Flying to base!", ExecuteLagBtn = "Launch Lag Attack"
+    }
+}
+
+local Pages = {}
+local ElementsToTranslate = {}
+
+local function CreatePage(name)
+    local Page = Instance.new("Frame")
+    Page.Name = name .. "Page"
+    Page.Parent = RightPanel
+    Page.BackgroundTransparency = 1
+    Page.Size = UDim2.new(1, 0, 1, 0)
+    Page.Visible = false
+    
+    local PageList = Instance.new("UIListLayout")
+    PageList.Parent = Page
+    PageList.SortOrder = Enum.SortOrder.LayoutOrder
+    PageList.Padding = UDim.new(0, 10)
+    
+    local Padding = Instance.new("UIPadding")
+    Padding.Parent = Page
+    Padding.PaddingTop = UDim.new(0, 15)
+    Padding.PaddingLeft = UDim.new(0, 15)
+    
+    Pages[name] = Page
+    return Page
+end
+
+local function CreateTab(name, locKey, order)
+    local TabButton = Instance.new("TextButton")
+    TabButton.Name = name .. "Tab"
+    TabButton.Parent = LeftPanel
+    TabButton.BackgroundColor3 = Color3.fromRGB(23, 23, 26)
+    TabButton.BorderSizePixel = 0
+    TabButton.Size = UDim2.new(1, 0, 0, 38)
+    TabButton.Font = Enum.Font.SourceSansBold
+    TabButton.TextSize = 12
+    TabButton.LayoutOrder = order
+
+    table.insert(ElementsToTranslate, {obj = TabButton, key = locKey, isTab = true})
+
+    TabButton.MouseButton1Click:Connect(function()
+        for _, page in pairs(Pages) do page.Visible = false end
+        for _, btn in pairs(LeftPanel:GetChildren()) do
+            if btn:IsA("TextButton") then
+                btn.BackgroundColor3 = Color3.fromRGB(23, 23, 26)
+                btn.TextColor3 = Color3.fromRGB(200, 200, 200)
+            end
+        end
+        Pages[name].Visible = true
+        TabButton.BackgroundColor3 = Color3.fromRGB(35, 35, 40)
+        TabButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+    end)
+end
+
+local function CreateToggle(parent, locKey, default, callback)
+    local Button = Instance.new("TextButton")
+    Button.Parent = parent
+    Button.Size = UDim2.new(0, 230, 0, 32)
+    Button.Font = Enum.Font.SourceSans
+    Button.TextSize = 15
+    Button.TextColor3 = Color3.fromRGB(255, 255, 255)
+    
+    local state = default
+    local function updateVisual()
+        local text = Localization[Options.Language][locKey]
+        local suffix = state and Localization[Options.Language].On or Localization[Options.Language].Off
+        Button.Text = text .. " " .. suffix
+        Button.BackgroundColor3 = state and Color3.fromRGB(46, 117, 89) or Color3.fromRGB(60, 60, 65)
+    end
+    
+    Button.MouseButton1Click:Connect(function()
+        state = not state
+        updateVisual()
+        callback(state)
+    end)
+    
+    table.insert(ElementsToTranslate, {obj = Button, key = locKey, isToggle = true, getState = function() return state end})
+    updateVisual()
+    return Button
+end
+
+local function CreateInput(parent, locKey, callback)
+    local Input = Instance.new("TextBox")
+    Input.Parent = parent
+    Input.Size = UDim2.new(0, 230, 0, 32)
+    Input.BackgroundColor3 = Color3.fromRGB(50, 50, 55)
+    Input.Text = ""
+    Input.TextColor3 = Color3.fromRGB(255, 255, 255)
+    Input.Font = Enum.Font.SourceSans
+    Input.TextSize = 14
+    
+    Input.FocusLost:Connect(function(enterPressed)
+        if enterPressed then
+            local value = tonumber(Input.Text)
+            if value then callback(value) end
+        end
+    end)
+    
+    table.insert(ElementsToTranslate, {obj = Input, key = locKey, isInput = true})
+    Input.PlaceholderText = Localization[Options.Language][locKey]
+    return Input
+end
+
+local function UpdateLanguageUI()
+    local lang = Options.Language
+    for _, item in pairs(ElementsToTranslate) do
+        if item.isTab then
+            item.obj.Text = Localization[lang][item.key]
+        elseif item.isToggle then
+            local suffix = item.getState() and Localization[lang].On or Localization[lang].Off
+            item.obj.Text = Localization[lang][item.key] .. " " .. suffix
+        elseif item.isInput then
+            item.obj.PlaceholderText = Localization[lang][item.key]
+        elseif item.isStatic then
+            item.obj.Text = Localization[lang][item.key]
+        end
+    end
+end
+
+-- Инициализация страниц
+local HumanPage = CreatePage("Human")
+local RunPage = CreatePage("Run")
+local BrainrotPage = CreatePage("Brainrot")
+local MM2Page = CreatePage("MM2")
+local BABFTPage = CreatePage("BABFT")
+local AimbotPage = CreatePage("Aimbot")
+local SettingsPage = CreatePage("Settings")
+
+CreateTab("Human", "HumanTab", 1)
+CreateTab("Run", "RunTab", 2)
+CreateTab("Brainrot", "BrainrotTab", 3)
+CreateTab("MM2", "Mm2Tab", 4)
+CreateTab("BABFT", "BabftTab", 5)
+CreateTab("Aimbot", "AimbotTab", 6)
+CreateTab("Settings", "SettingsTab", 7)
+
+Pages["Human"].Visible = true
+
+------------------------------------------------------------------------
+-- КАЖДЫЙ КАДР
+------------------------------------------------------------------------
+game:GetService("RunService").Stepped:Connect(function()
+    if LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid") then
+        local hum = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+        if Options.CustomSpeed ~= 16 then hum.WalkSpeed = Options.CustomSpeed end
+        if Options.CustomJump ~= 50 then hum.JumpPower = Options.CustomJump; hum.UseJumpPower = true end
+    end
+
+    if Options.NoclipEnabled and LocalPlayer.Character then
+        for _, part in pairs(LocalPlayer.Character:GetDescendants()) do
+            if part:IsA("BasePart") then part.CanCollide = false end
+        end
+    end
+    
+    if Options.BoatNoclipEnabled then
+        local myPlotName = LocalPlayer.Team and LocalPlayer.Team.Name
+        local myPlot = myPlotName and workspace:FindFirstChild("Plots") and workspace.Plots:FindFirstChild(myPlotName)
+        if myPlot then
+            for _, block in pairs(myPlot:GetChildren()) do
+                if block:IsA("BasePart") and block.Name ~= "OriginPoint" and block.Name ~= "Frame" then
+                    block.CanCollide = false
+                end
+            end
+        end
+    end
+end)
+
+------------------------------------------------------------------------
+-- ВКЛАДКА «🧠 УКРАДИ БРЕЙНОРОТ»
+------------------------------------------------------------------------
+CreateInput(BrainrotPage, "BrotSpeed", function(value) Options.CustomSpeed = value end)
+CreateInput(BrainrotPage, "BrotJump", function(value) Options.CustomJump = value end)
+
+local BestTheftBtn = Instance.new("TextButton")
+BestTheftBtn.Parent = BrainrotPage
+BestTheftBtn.Size = UDim2.new(0, 230, 0, 35)
+BestTheftBtn.BackgroundColor3 = Color3.fromRGB(140, 50, 140)
+BestTheftBtn.Font = Enum.Font.SourceSansBold
+BestTheftBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+BestTheftBtn.TextSize = 14
+table.insert(ElementsToTranslate, {obj = BestTheftBtn, key = "BrotBest", isStatic = true})
+
+BestTheftBtn.MouseButton1Click:Connect(function()
+    local myPlotName = LocalPlayer.Team and LocalPlayer.Team.Name
+    local myPlot = myPlotName and workspace:FindFirstChild("Plots") and workspace.Plots:FindFirstChild(myPlotName)
+    
+    if myPlot and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+        local hrp = LocalPlayer.Character.HumanoidRootPart
+        local oldNoclip = Options.NoclipEnabled
+        Options.NoclipEnabled = true 
+        BestTheftBtn.Text = Localization[Options.Language].Flying
+        
+        hrp.CFrame = hrp.CFrame + Vector3.new(0, 15, 0)
+        task.wait(0.05)
+        
+        local targetPos = myPlot.OriginPoint.Position + Vector3.new(0, 10, 0)
+        local bv = Instance.new("BodyVelocity")
+        bv.MaxForce = Vector3.new(100000, 100000, 100000)
+        bv.Parent = hrp
+        
+        local distance = (targetPos - hrp.Position).Magnitude
+        local duration = math.clamp(distance / 250, 0.5, 2)
+        local startTime = tick()
+        
+        while tick() - startTime < duration do
+            if hrp then
+                bv.Velocity = (targetPos - hrp.Position).Unit * 250
+                hrp.CFrame = CFrame.new(hrp.Position, targetPos)
+            end
+            task.wait()
+        end
+        
+        bv:Destroy()
+        hrp.CFrame = CFrame.new(targetPos)
+        hrp.Velocity = Vector3.new(0, 0, 0)
+        Options.NoclipEnabled = oldNoclip
+        UpdateLanguageUI()
+    end
+end)
+
+-- ГИБРИДНЫЙ ЛАГ (Блоки + Сетевой спам анимаций)
+local LagPlayerBtn = Instance.new("TextButton")
+LagPlayerBtn.Parent = BrainrotPage
+LagPlayerBtn.Size = UDim2.new(0, 230, 0, 35)
+LagPlayerBtn.BackgroundColor3 = Color3.fromRGB(55, 60, 75)
+LagPlayerBtn.Font = Enum.Font.SourceSansBold
+LagPlayerBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+LagPlayerBtn.TextSize = 14
+table.insert(ElementsToTranslate, {obj = LagPlayerBtn, key = "BrotLag", isStatic = true})
+
+local ExecuteLagBtn = Instance.new("TextButton")
+ExecuteLagBtn.Parent = BrainrotPage
+ExecuteLagBtn.Size = UDim2.new(0, 230, 0, 35)
+ExecuteLagBtn.BackgroundColor3 = Color3.fromRGB(200, 40, 40)
+ExecuteLagBtn.Font = Enum.Font.SourceSansBold
+ExecuteLagBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+ExecuteLagBtn.TextSize = 14
+ExecuteLagBtn.Visible = false
+table.insert(ElementsToTranslate, {obj = ExecuteLagBtn, key = "ExecuteLagBtn", isStatic = true})
+
+local isSelectingPlayer = false
+local currentLagTargetIndex = 0
+local chosenVictim = nil
+local activeLagConnections = {}
+
+LagPlayerBtn.MouseButton1Click:Connect(function()
+    local allPlayers = {}
+    for _, p in pairs(Players:GetPlayers()) do
+        if p ~= LocalPlayer then table.insert(allPlayers, p) end
+    end
+    
+    if #allPlayers == 0 then return end
+    
+    if not isSelectingPlayer then
+        isSelectingPlayer = true
+        currentLagTargetIndex = 1
+    else
+        currentLagTargetIndex = currentLagTargetIndex + 1
+        if currentLagTargetIndex > #allPlayers then currentLagTargetIndex = 1 end
+    end
+    
+    chosenVictim = allPlayers[currentLagTargetIndex]
+    LagPlayerBtn.Text = Localization[Options.Language].LagSelect .. chosenVictim.Name
+    ExecuteLagBtn.Visible = true
+end)
+
+ExecuteLagBtn.MouseButton1Click:Connect(function()
+    if chosenVictim and chosenVictim.Character then
+        local targetVictim = chosenVictim
+        ExecuteLagBtn.Visible = false
+        isSelectingPlayer = false
+        LagPlayerBtn.Text = Localization[Options.Language].LagActive
+        
+        activeLagConnections[targetVictim.UserId] = true
+        
+        task.spawn(function()
+            local runService = game:GetService("RunService")
+            while activeLagConnections[targetVictim.UserId] and targetVictim.Parent == Players do
+                pcall(function()
+                    if targetVictim.Character and targetVictim.Character:FindFirstChild("HumanoidRootPart") then
+                        -- Метод 1: Спам репитера удаленного спавна блоков
+                        workspace.ItemSpawn:InvokeServer("WoodenPole", targetVictim.Character.HumanoidRootPart.CFrame, 0, nil, false)
+                        
+                        -- Метод 2: Нагрузка репликации анимации
+                        if LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid") then
+                            for _, track in pairs(LocalPlayer.Character:FindFirstChildOfClass("Humanoid"):GetPlayingAnimationTracks()) do
+                                track:TimeRoundtrip(0/0)
+                            end
+                        end
+                    end
+                end)
+                runService.Heartbeat:Wait()
+            end
+        end)
+        
+        local disconnectEvent
+        disconnectEvent = Players.PlayerRemoving:Connect(function(playerWhoLeft)
+            if playerWhoLeft.UserId == targetVictim.UserId then
+                activeLagConnections[targetVictim.UserId] = nil
+                disconnectEvent:Disconnect()
+            end
+        end)
+    end
+end)
+
+------------------------------------------------------------------------
+-- ВКЛАДКА ПОСТРОЙ КОРАБЛЬ (Копирование + Опции)
+------------------------------------------------------------------------
+CreateInput(RunPage, "SpeedInp", function(value) Options.CustomSpeed = value end)
+CreateInput(RunPage, "JumpInp", function(value) Options.CustomJump = value end)
+CreateToggle(RunPage, "NoclipHum", false, function(state) Options.NoclipEnabled = state end)
+
+local currentTargetPlot = nil
+local CopySelectBtn = Instance.new("TextButton")
+CopySelectBtn.Parent = BABFTPage
+CopySelectBtn.Size = UDim2.new(0, 230, 0, 35)
+CopySelectBtn.BackgroundColor3 = Color3.fromRGB(55, 75, 110)
+CopySelectBtn.Font = Enum.Font.SourceSansBold
+CopySelectBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+CopySelectBtn.TextSize = 13
+table.insert(ElementsToTranslate, {obj = CopySelectBtn, key = "BabftSelect", isStatic = true})
+
+local plotNames = {"BlackPlot", "WhitePlot", "RoyalPlot", "YellowPlot", "RedPlot", "GreenPlot", "MagentaPlot"}
+local currentPlotIndex = 0
+
+CopySelectBtn.MouseButton1Click:Connect(function()
+    local myPlotName = LocalPlayer.Team and LocalPlayer.Team.Name
+    local validPlots = {}
+    for _, pName in pairs(plotNames) do
+        local pFolder = workspace:FindFirstChild("Plots") and workspace.Plots:FindFirstChild(pName)
+        if pFolder and pName ~= myPlotName then table.insert(validPlots, pFolder) end
+    end
+    if #validPlots == 0 then return end
+    currentPlotIndex = currentPlotIndex + 1
+    if currentPlotIndex > #validPlots then currentPlotIndex = 1 end
+    currentTargetPlot = validPlots[currentPlotIndex]
+    CopySelectBtn.Text = currentTargetPlot.Name
+end)
+
+local CopyExecuteBtn = Instance.new("TextButton")
+CopyExecuteBtn.Parent = BABFTPage
+CopyExecuteBtn.Size = UDim2.new(0, 230, 0, 35)
+CopyExecuteBtn.BackgroundColor3 = Color3.fromRGB(46, 117, 89)
+CopyExecuteBtn.Font = Enum.Font.SourceSansBold
+CopyExecuteBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+CopyExecuteBtn.TextSize = 13
+table.insert(ElementsToTranslate, {obj = CopyExecuteBtn, key = "BabftCopy", isStatic = true})
+
+CopyExecuteBtn.MouseButton1Click:Connect(function()
+    local myPlotName = LocalPlayer.Team and LocalPlayer.Team.Name
+    local myPlot = myPlotName and workspace:FindFirstChild("Plots") and workspace.Plots:FindFirstChild(myPlotName)
+    if currentTargetPlot and myPlot then
+        CopyExecuteBtn.Text = Localization[Options.Language].Copying
+        local offset = myPlot.OriginPoint.Position - currentTargetPlot.OriginPoint.Position
+        for _, block in pairs(currentTargetPlot:GetChildren()) do
+            if block:IsA("BasePart") and block.Name ~= "OriginPoint" and block.Name ~= "Frame" then
+                local targetCFrame = block.CFrame + offset
+                pcall(function() workspace.ItemSpawn:InvokeServer(block.Name, targetCFrame, 0, nil, false) end)
+                task.wait(0.015)
+            end
+        end
+        CopyExecuteBtn.Text = Localization[Options.Language].Copied
+        task.wait(1.5)
+        UpdateLanguageUI()
+    else
+        CopyExecuteBtn.Text = Localization[Options.Language].SelectError
+        task.wait(1.5)
+        UpdateLanguageUI()
+    end
+end)
+
+CreateToggle(BABFTPage, "BabftFarm", false, function(state) Options.BabftFarm = state end)
+CreateToggle(BABFTPage, "BabftNoclip", false, function(state) Options.BoatNoclipEnabled = state end)
+
+------------------------------------------------------------------------
+-- ВКЛАДКА ММ2 (МАРДЕР МИСТЕРИ)
+------------------------------------------------------------------------
+CreateToggle(MM2Page, "Mm2Roles", false, function(state) Options.Mm2EspEnabled = state end)
+CreateToggle(MM2Page, "Mm2Gun", false, function(state) Options.Mm2GunEsp = state end)
+CreateToggle(MM2Page, "Mm2Pick", false, function(state) Options.Mm2AutoPickup = state end)
+CreateToggle(MM2Page, "Mm2FlingM", false, function(state) Options.FlingMurderer = state end)
+CreateToggle(MM2Page, "Mm2FlingS", false, function(state) Options.FlingSheriff = state end)
+
+------------------------------------------------------------------------
+-- ОСТАЛЬНЫЕ СТАНДАРТНЫЕ ВКЛАДКИ
+------------------------------------------------------------------------
+CreateToggle(HumanPage, "EspBox", false, function(state) Options.EspBoxEnabled = state end)
+CreateToggle(HumanPage, "EspNames", false, function(state) Options.EspNamesEnabled = state end)
+CreateToggle(HumanPage, "EspMax", false, function(state) Options.EspInfiniteRange = state end)
+
+CreateToggle(AimbotPage, "AimAuto", false, function(state) Options.AimbotEnabled = state end)
+CreateToggle(AimbotPage, "AimFov", false, function(state) Options.FovCircleEnabled = state end)
+CreateInput(AimbotPage, "AimRadius", function(value) Options.FovRadius = value end)
+CreateInput(AimbotPage, "AimSmooth", function(value) Options.AimSmoothness = math.clamp(value, 0.01, 1) end)
+
+------------------------------------------------------------------------
+-- НАСТРОЙКИ
+------------------------------------------------------------------------
+local LangRuBtn = Instance.new("TextButton")
+LangRuBtn.Parent = SettingsPage
+LangRuBtn.Size = UDim2.new(0, 110, 0, 32)
+LangRuBtn.BackgroundColor3 = Color3.fromRGB(45, 65, 95)
+LangRuBtn.Text = "Русский 🇷🇺"
+LangRuBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+LangRuBtn.Font = Enum.Font.SourceSansBold
+LangRuBtn.MouseButton1Click:Connect(function() Options.Language = "RU"; UpdateLanguageUI() end)
+
+local LangEnBtn = Instance.new("TextButton")
+LangEnBtn.Parent = SettingsPage
+LangEnBtn.Size = UDim2.new(0, 110, 0, 32)
+LangEnBtn.Position = UDim2.new(0, 120, 0, 0)
+LangEnBtn.BackgroundColor3 = Color3.fromRGB(45, 65, 95)
+LangEnBtn.Text = "English 🇬🇧"
+LangEnBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+LangEnBtn.Font = Enum.Font.SourceSansBold
+LangEnBtn.MouseButton1Click:Connect(function() Options.Language = "EN"; UpdateLanguageUI() end)
+
+CreateToggle(SettingsPage, "SetAnti", true, function(state) Options.AntiKickEnabled = state end)
+
+local CloseButton = Instance.new("TextButton")
+CloseButton.Parent = SettingsPage
+CloseButton.Size = UDim2.new(0, 230, 0, 32)
+CloseButton.BackgroundColor3 = Color3.fromRGB(120, 40, 40)
+CloseButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+CloseButton.Font = Enum.Font.SourceSansBold
+table.insert(ElementsToTranslate, {obj = CloseButton, key = "SetDel", isStatic = true})
+CloseButton.MouseButton1Click:Connect(function() ScreenGui:Destroy() end)
+
+UpdateLanguageUI()
